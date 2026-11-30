@@ -21,6 +21,10 @@ begin
  assert result->>'year'='2098','Voter cannot switch turnout by forging the year';
  result:=public.people_api('public-stats','{}',main_key,'qa');
  assert result->>'year'='2099' and result->>'voted'='0','Other season turnout must stay zero';
+ result:=public.people_api('dashboard','{"year":2098}',admin_key,'qa');
+ assert jsonb_array_length(result->'ranking')=3,'Admin must see three candidates in the voted test year';
+ result:=public.people_api('dashboard','{"year":2099}',admin_key,'qa');
+ assert result->'ranking'='[]'::jsonb,'Other year ranking must remain empty';
  result:=public.people_api('public-stats','{"year":2098}',admin_key,'qa');
  assert result->>'year'='2098' and result->>'voted'='1','Admin may request a specific season';
  result:=public.people_api('public-stats','{"year":2098}','anonymous','qa');

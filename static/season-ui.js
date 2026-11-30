@@ -1,4 +1,8 @@
 // Only aggregate turnout is public. Names, codes and individual choices stay private.
+function rankingSection(){
+ const total=data.ranking.reduce((sum,entry)=>sum+Number(entry.votes),0);
+ return `<h2>${data.status==='closed'?'Итоговый':'Текущий'} рейтинг</h2><p>Сезон ${year} · Всего голосов: ${total}</p><p class="hint">Доступно только организаторам. Обновляется каждые 30 секунд. Для обновления сразу нажмите «Обновить».</p>${data.ranking.map((entry,i)=>`<div class="result"><div>${i+1}. ${esc(entry.name)}<small>${esc(entry.city)}</small></div><b>Голосов: ${entry.votes}</b></div>`).join('')||'<p>В этом сезоне пока нет голосов.</p>'}<button id="export">Скачать рейтинг · Excel</button>`;
+}
 function turnoutCards(summary){
  if(!summary)return '<p class="hint">Статистика временно недоступна</p>';
  return [['Допущены',summary.eligible],['Проголосовали',summary.voted],['Ожидаются',summary.pending],['Явка',summary.turnout+'%']]

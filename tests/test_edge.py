@@ -64,11 +64,12 @@ class EdgeTests(unittest.TestCase):
         check('unknown candidate rejected',call('vote',{'candidates':[B,C,'does-not-exist']},v)[0]==400)
         check('duplicate candidates rejected',call('vote',{'candidates':[B,B,D]},v)[0]==400)
         check('partial ballot rejected',call('vote',{'candidates':[B,C]},v)[0]==400)
-        check('ranking hidden before close',admin('dashboard')['ranking']==[])
-        check('early ranking export blocked',call('export',{'year':YEAR,'kind':'ranking'},token)[0]==400)
+        check('open empty ranking',admin('dashboard')['ranking']==[])
+        check('open ranking export allowed',bool(admin('export',kind='ranking')['file']))
         with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
             results=list(pool.map(lambda _:call('vote',{'candidates':[B,C,D]},v)[0],range(5)))
         check('five concurrent submissions record exactly one three-choice ballot',results.count(200)==1 and results.count(400)==4)
+        check('live ranking contains all three choices',sum(e['votes'] for e in admin('dashboard')['ranking'])==3)
         check('used flag preserved',call('state',token=v)[1]['used'] is True)
         check('repeat vote rejected',call('vote',{'candidates':[B,C,D]},v)[0]==400)
         old=call('login',{'code':code_b})[1]['token']

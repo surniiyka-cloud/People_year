@@ -61,7 +61,16 @@ begin
  assert response ? 'error','Repeat ballot must fail';
  assert (select count(*) from people.ballot where year=2098)=3,'Repeat ballot must not add votes';
  response:=public.people_api('dashboard','{"year":2098}',admin_key,'qa');
- assert response->'ranking'='[]'::jsonb,'Ranking must remain hidden while open';
+ assert jsonb_array_length(response->'ranking')=3,'Admin must see candidate totals while open';
+ assert (select sum((v->>'votes')::integer) from jsonb_array_elements(response->'ranking') v)=3,'Open ranking must count all three choices';
+ response:=public.people_api('export','{"year":2098,"kind":"ranking"}',admin_key,'qa');
+ assert jsonb_array_length(response->'rows')=3,'Admin must export the open ranking';
+ response:=public.people_api('dashboard','{"year":2098}',voter_key,'qa');
+ assert response->>'http_status'='403','Voters must not access rankings';
+ response:=public.people_api('export','{"year":2098,"kind":"ranking"}',voter_key,'qa');
+ assert response->>'http_status'='403','Voters must not export rankings';
+ response:=public.people_api('dashboard','{"year":2098}','anonymous','qa');
+ assert response->>'http_status'='401','Anonymous visitors must not access rankings';
  update people.season set status='closed' where year=2098;
  response:=public.people_api('dashboard','{"year":2098}',admin_key,'qa');
  assert jsonb_array_length(response->'ranking')=3,'Closed ranking must contain three candidates';
