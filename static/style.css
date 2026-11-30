@@ -72,6 +72,7 @@ h1{font-size:clamp(54px,8vw,108px);letter-spacing:-.075em;margin:18px 0 24px;fon
 .turnout-card{min-width:0;padding:16px 18px;border:1px solid #ffffff14;border-radius:18px;background:linear-gradient(145deg,#1c2027,#171a20);box-shadow:0 8px 24px #00000014}
 .turnout-card span{display:block;color:#a9adb7;font-size:11px;line-height:1.4}
 .turnout-card strong{display:block;margin-top:7px;color:#f16c36;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.vote-fields{display:grid;gap:24px;text-align:left;margin:24px 0}.vote-field{padding:16px;border:1px solid #e8522238;border-radius:12px}.vote-field label{display:block;margin:0 0 10px;font-size:1rem}.vote-field input{width:100%;box-sizing:border-box}.vote-field .selected:empty{display:none}.vote-suggestions .hint{font-size:.875rem}
 .season-controls{padding:20px;margin:24px 0;border:1px solid #e8522238;border-radius:16px;background:linear-gradient(120deg,#e852220c,#171a21 65%)}
 .season-controls h3{margin:8px 0;font-size:21px;letter-spacing:-.03em}.season-controls p{margin:6px 0 16px;font-size:13px}
 .season-control-actions{display:flex;gap:10px;flex-wrap:wrap}.season-control-actions button{flex:1;min-width:170px;font-size:13px}

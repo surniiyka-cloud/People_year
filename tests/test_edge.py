@@ -1,4 +1,4 @@
-"""Live integration test. Uses only the isolated 2099 season and two synthetic IDs.
+"""Live integration test. Uses only the isolated 2099 season and four synthetic IDs.
 Run with PEOPLE_TEST_PASSWORD in the environment; never commit credentials.
 The operator removes the synthetic fixture after this run using the management connection.
 """
@@ -8,6 +8,8 @@ URL=os.getenv('PEOPLE_TEST_URL','https://gsxroprhnimtrzjhvuah.supabase.co/functi
 YEAR=2099
 A='__migration_test_a'
 B='__migration_test_b'
+C='__migration_test_c'
+D='__migration_test_d'
 
 def call(action, data=None, token=None, origin=None):
     headers={'Content-Type':'application/json'}
@@ -40,8 +42,8 @@ class EdgeTests(unittest.TestCase):
         self.assertEqual(code,200);token=result['token']
         check('admin authenticated',call('state',token=token)[1]['role']=='admin')
         admin('new-season',is_test=True)
-        book=excel([['Migration QA'],[1,'Тест Альфа',None,None,None,A],[2,'Тест Бета',None,None,None,B]])
-        check('Excel employee import',admin('import',file=book)['count']==2)
+        book=excel([['Migration QA'],[1,'Тест Альфа',None,None,None,A],[2,'Тест Бета',None,None,None,B],[3,'Тест Гамма',None,None,None,C],[4,'Тест Дельта',None,None,None,D]])
+        check('Excel employee import',admin('import',file=book)['count']==4)
         duplicate=excel([['Migration QA'],[1,'Тест Альфа',None,None,None,A],[2,'Тест Бета',None,None,None,A]])
         check('duplicate employee IDs rejected',call('import',{'year':YEAR,'file':duplicate},token)[0]==400)
         check('invalid Excel rejected',call('import',{'year':YEAR,'file':'aGVsbG8='},token)[0]==400)
@@ -57,15 +59,17 @@ class EdgeTests(unittest.TestCase):
         check('voter state',call('state',token=v)[1]['used'] is False)
         check('voter admin access blocked',call('dashboard',{'year':YEAR},v)[0]==403)
         check('self omitted from search',all(e['id']!=A for e in call('search',{'q':'Тест'},v)[1]['employees']))
-        check('self vote rejected',call('vote',{'candidate':A},v)[0]==400)
-        check('unknown candidate rejected',call('vote',{'candidate':'does-not-exist'},v)[0]==400)
+        check('self vote rejected',call('vote',{'candidates':[A,C,D]},v)[0]==400)
+        check('unknown candidate rejected',call('vote',{'candidates':[B,C,'does-not-exist']},v)[0]==400)
+        check('duplicate candidates rejected',call('vote',{'candidates':[B,B,D]},v)[0]==400)
+        check('partial ballot rejected',call('vote',{'candidates':[B,C]},v)[0]==400)
         check('ranking hidden before close',admin('dashboard')['ranking']==[])
         check('early ranking export blocked',call('export',{'year':YEAR,'kind':'ranking'},token)[0]==400)
         with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
-            results=list(pool.map(lambda _:call('vote',{'candidate':B},v)[0],range(5)))
-        check('five concurrent votes record exactly one ballot',results.count(200)==1 and results.count(400)==4)
+            results=list(pool.map(lambda _:call('vote',{'candidates':[B,C,D]},v)[0],range(5)))
+        check('five concurrent submissions record exactly one three-choice ballot',results.count(200)==1 and results.count(400)==4)
         check('used flag preserved',call('state',token=v)[1]['used'] is True)
-        check('repeat vote rejected',call('vote',{'candidate':B},v)[0]==400)
+        check('repeat vote rejected',call('vote',{'candidates':[B,C,D]},v)[0]==400)
         old=call('login',{'code':code_b})[1]['token']
         code_new=admin('codes',employee=B,replace=True)['rows'][0][2]
         check('reissued code revokes old code',call('login',{'code':code_b})[0]==400)
@@ -79,7 +83,7 @@ class EdgeTests(unittest.TestCase):
         check('bulk revocation revokes session',call('state',token=fresh)[1]['role'] is None)
         admin('status',status='closed')
         ranking=admin('dashboard')['ranking']
-        check('closed ranking has exactly one vote',sum(e['votes'] for e in ranking)==1)
+        check('closed ranking has exactly three votes',sum(e['votes'] for e in ranking)==3)
         check('ranking export valid',bool(admin('export',kind='ranking')['file']))
         check('closed season cannot reopen',call('status',{'year':YEAR,'status':'open'},token)[0]==400)
         check('production season cannot reset',call('reset-test',{'year':2026,'confirm':'2026'},token)[0]==400)
