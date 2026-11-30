@@ -40,4 +40,6 @@ Railway has no active deployment and is disconnected from GitHub. The service an
 
 ## Season restart and public turnout
 
+After a voter signs in, turnout follows the season attached to their code, including test seasons. Anonymous visitors continue to see the main non-test season; supplying a year cannot switch this public summary. Admins may request a specific season, and the admin dashboard always filters participation and rankings by its selected year. `tests/season-turnout.sql` checks isolation with one three-choice ballot in a test year and zero votes in another year, rolling back every fixture.
+
 The public entry page shows aggregate turnout for the current non-test season and refreshes every 30 seconds. No employee names, codes or candidate results are included. Admin Overview and Settings offer code revocation (preserves ballots), counter reset and full restart. Counter reset and restart use a confirmation dialog and send the required ПЕРЕЗАПУСК YEAR phrase to the server. Restart atomically saves a private season_restart snapshot, clears this season’s ballots/participation and voter sessions, and returns the season to draft. Issue new codes and open voting to start again. Other seasons, employees and Google Forms archives are unchanged. Recovery snapshots are included in admin JSON backups and supported by prepare-import.mjs --json.
