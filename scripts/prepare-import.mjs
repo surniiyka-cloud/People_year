@@ -16,6 +16,7 @@ if(mode==='--sqlite'){
 }else{
  data=JSON.parse(await readFile(input,'utf8'));
  if(data.format!=='people-year-postgres-v1')throw Error('Unsupported backup');
+ if(Array.isArray(data.issued_code))schema.issued_code=['code_hash'];
  if(Array.isArray(data.season_restart))schema.season_restart=['id','year','created_at','snapshot'];
 }
 const quote=v=>v===null?'null':"'"+String(v).replaceAll("'","''")+"'";
@@ -25,6 +26,7 @@ for(const [t,cols] of Object.entries(schema)){
  if(data[t].length)statements.push('insert into people.'+t+'('+cols.join(',')+') values '+data[t].map(r=>'('+cols.map(c=>quote(typeof r[c]==='object'&&r[c]!==null?JSON.stringify(r[c]):r[c])).join(',')+')').join(',')+';');
  console.log(t+': '+data[t].length+' rows');
 }
+statements.push("insert into people.issued_code(code_hash) select code_hash from people.participation where code_hash is not null union select p->>'code_hash' from people.season_restart r, lateral jsonb_array_elements(r.snapshot->'participation') p where p->>'code_hash' is not null on conflict do nothing;");
 statements.push('commit;');
 await writeFile(output,statements.join('\n'),{mode:0o600,flag:'wx'});
 console.log('Private import prepared; source backup unchanged. Apply via a trusted management connection.');

@@ -49,6 +49,7 @@ class EdgeTests(unittest.TestCase):
         check('invalid Excel rejected',call('import',{'year':YEAR,'file':'aGVsbG8='},token)[0]==400)
         issued=admin('codes',employee=A)
         code_a=issued['rows'][0][2]
+        check('new codes have four unambiguous symbols',len(code_a)==4 and all(c in 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' for c in code_a))
         codes_book=load_workbook(io.BytesIO(base64.b64decode(issued['file'])))
         check('Excel codes export',codes_book.active.cell(2,3).value==code_a)
         code_b=admin('codes',employee=B)['rows'][0][2]
