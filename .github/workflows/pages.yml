@@ -23,6 +23,11 @@ jobs:
         with:
           node-version: '24'
       - run: node --test tests/*.test.mjs
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: '2.9.8'
+      - run: deno test --no-lock --allow-env tests/exports.test.ts
+      - run: deno check --no-lock supabase/functions/people-api/index.ts
       - run: node scripts/build.mjs
       - uses: actions/configure-pages@v5
         with:

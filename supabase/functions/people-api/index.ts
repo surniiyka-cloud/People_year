@@ -1,5 +1,6 @@
 import ExcelJS from 'npm:exceljs@4.4.0';
 import { unzipSync } from 'npm:fflate@0.8.2';
+import { exportFiles } from './exports.ts';
 
 const ORIGINS = new Set(['https://surniiyka-cloud.github.io', 'http://localhost:8085', 'http://127.0.0.1:8085']);
 const URL_BASE = Deno.env.get('SUPABASE_URL')!;
@@ -89,10 +90,8 @@ Deno.serve(async req => {
   const status=result.http_status||(result.error?400:200);delete result.http_status;
   if(login&&result.ok)result.token=token;
   if((action==='codes'||action==='export')&&!result.error){
-   const wb=new ExcelJS.Workbook(),sheet=wb.addWorksheet(result.sheet||'Отчёт');
-   sheet.addRow(result.header); for(const row of result.rows)sheet.addRow(row.map((v:unknown)=>typeof v==='string'&&/^[=+\-@]/.test(v)?"'"+v:v));
-   sheet.columns.forEach((col,i)=>col.width=i===0?42:32);
-   result.file=b64(new Uint8Array(await wb.xlsx.writeBuffer()));delete result.header;delete result.sheet;
+   Object.assign(result,await exportFiles(result,action==='codes'&&!payload.city&&!payload.employee,Number(payload.year)||2026));
+   delete result.header;delete result.sheet;
    if(action==='export')delete result.rows;
   }
   if(action==='backup'&&result.backup){result.file=b64(new TextEncoder().encode(JSON.stringify(result.backup)));delete result.backup;}
